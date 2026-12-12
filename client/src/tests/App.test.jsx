@@ -6,8 +6,30 @@ import App from "../App";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   sessionStorage.clear();
+});
+test("a blocked storage write still allows a safe retry with the original key", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("Storage unavailable");
+  });
+  const keys = [];
+  mount("Responder", "/incidents/new", (url, options) => {
+    if (options.method !== "POST") return;
+    keys.push(options.headers["Idempotency-Key"]);
+    if (keys.length === 1) throw new Error("Offline");
+    return Response.json(item);
+  });
+  const title = await screen.findByLabelText("Title");
+  fireEvent.change(title, { target: { value: "Storage test" } });
+  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Delay" } });
+  fireEvent.submit(title.form);
+  await screen.findByRole("alert");
+  expect(keys).toHaveLength(1);
+  fireEvent.submit(title.form);
+  await screen.findByText("Incident created");
+  expect(keys).toEqual([expect.any(String), keys[0]]);
 });
 test("logout removes this account's pending incident but keeps unrelated storage", async () => {
   sessionStorage.setItem("incidentflow:team:user", "private");
@@ -50,6 +72,20 @@ const item = {
   createdAt: "2026-01-02",
   updatedAt: "2026-01-02",
 };
+test("the oldest audit event ends pagination even on a full page", async () => {
+  const events = Array.from({ length: 20 }, (_, i) => ({
+    _id: String(i),
+    version: 20 - i,
+    type: i === 19 ? "created" : "edited",
+    createdAt: item.createdAt,
+    changes: {},
+  }));
+  mount("Viewer", "/incidents/" + item._id, (url) =>
+    url.includes("/events?") ? Response.json(events) : null,
+  );
+  await screen.findByText(/created the incident/);
+  expect(screen.queryByRole("button", { name: "Older" })).toBeNull();
+});
 function mount(role, path = "/", respond = () => undefined) {
   const fetcher = vi.fn(async (url, opts) => {
     const custom = await respond(url, opts);
@@ -190,6 +226,20 @@ test("create locks submission and reuses the key after network failure", async (
   expect(calls[1].headers["Idempotency-Key"]).toBe(calls[0].headers["Idempotency-Key"]);
   expect(calls[1].headers["X-CSRF-Token"]).toBe("token");
 });
+test("a demoted responder loses write controls after the first rejected write", async () => {
+  mount("Responder", "/incidents/" + item._id + "/edit", (_, options) =>
+    options.method === "PATCH"
+      ? Response.json({ code: "responder_required" }, { status: 403 })
+      : null,
+  );
+  const title = await screen.findByLabelText("Title");
+  fireEvent.change(title, { target: { value: "New title" } });
+  fireEvent.submit(title.form);
+  await screen.findByText("Timeout");
+  expect(screen.queryByText("New incident")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toMatch(/read.only/i);
+});
+
 test("edit sends expectedVersion and surfaces stale writes", async () => {
   const fetcher = mount("Responder", "/incidents/" + item._id + "/edit", (_, opts) =>
     opts.method === "PATCH" ? Response.json({ code: "stale_version" }, { status: 409 }) : null,
@@ -245,6 +295,72 @@ test("resolution requires a reason and sends the version", async () => {
     JSON.parse(fetcher.mock.calls.find(([url]) => url.endsWith("/transitions"))[1].body),
   ).toEqual({ target: "Resolved", expectedVersion: 2, reason: "Recovered" });
 });
+test("responder demo walks from the dashboard through creation, resolution and reopening", async () => {
+  const user = userEvent.setup();
+  const path = "/api/v1/incidents/" + item._id;
+  let incident;
+  const events = [];
+  const fetcher = mount("Responder", "/", (url, options) => {
+    if (url === "/api/v1/responders") return Response.json([{ _id: "user", displayName: "Alex" }]);
+    if (url === "/api/v1/incidents" && options.method === "POST") {
+      incident = { ...item, ...JSON.parse(options.body), reporterId: "user", version: 1 };
+      events.push({
+        _id: "1",
+        actorId: "user",
+        version: 1,
+        createdAt: item.createdAt,
+        type: "created",
+      });
+      return Response.json(incident, { status: 201 });
+    }
+    if (url === path) return Response.json(incident);
+    if (url.startsWith(path + "/events")) return Response.json(events);
+    if (url === path + "/transitions") {
+      const { target, reason } = JSON.parse(options.body);
+      const from = incident.status;
+      incident = {
+        ...incident,
+        version: incident.version + 1,
+        status: target,
+        allowedActions: target === "Resolved" ? ["Investigating"] : ["Monitoring", "Resolved"],
+      };
+      events.unshift({
+        _id: String(incident.version),
+        actorId: "user",
+        version: incident.version,
+        createdAt: item.createdAt,
+        type: "transitioned",
+        changes: { status: { from, to: target } },
+        reason,
+      });
+      return Response.json(incident);
+    }
+  });
+  await user.click(await screen.findByRole("link", { name: "New incident" }));
+  await user.type(screen.getByLabelText("Title"), "Delayed receipts");
+  await user.type(screen.getByLabelText("Description"), "Mail queue growing");
+  await user.click(screen.getByRole("button", { name: "Create incident" }));
+  await screen.findByRole("heading", { name: "Delayed receipts" });
+  await user.click(screen.getByText("Update status"));
+  await screen.findByText("Open → Investigating", { exact: false });
+  await user.selectOptions(screen.getByLabelText("Next status"), "Resolved");
+  await user.type(screen.getByLabelText("Resolution summary"), "Queue drained");
+  await user.click(screen.getByText("Update status"));
+  await screen.findByText("Queue drained");
+  expect(screen.queryByText("Edit incident")).toBeNull();
+  await user.type(screen.getByLabelText("Reason for reopening"), "Delay returned");
+  await user.click(screen.getByText("Update status"));
+  await screen.findByText("Delay returned");
+  expect(screen.getByText("Queue drained")).toBeTruthy();
+  expect(screen.getByText("Edit incident")).toBeTruthy();
+  const writes = fetcher.mock.calls.filter(([url]) => url === path + "/transitions");
+  expect(writes.map(([, options]) => JSON.parse(options.body))).toEqual([
+    { target: "Investigating", expectedVersion: 1 },
+    { target: "Resolved", expectedVersion: 2, reason: "Queue drained" },
+    { target: "Investigating", expectedVersion: 3, reason: "Delay returned" },
+  ]);
+});
+
 test("dashboard allows retry and keyboard search", async () => {
   let first = true;
   const user = userEvent.setup();
