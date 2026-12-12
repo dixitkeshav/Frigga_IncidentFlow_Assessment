@@ -9,6 +9,7 @@ function Timeline({ path }) {
   const { people } = useTeam();
   const request = useLoad(path + "/events?page=" + page);
   const events = request.data;
+  const hasOlder = events?.at(-1)?.version > 1;
   function display(field, value) {
     if (field === "assigneeId") return nameOf(value, people);
     if (field === "resolvedAt" && value) return new Date(value).toLocaleString();
@@ -49,12 +50,12 @@ function Timeline({ path }) {
               </li>
             ))}
           </ol>
-          {(page > 1 || events.length === 20) && (
+          {(page > 1 || hasOlder) && (
             <div className="actions">
               <button disabled={page === 1} onClick={() => set(page - 1)}>
                 Newer
               </button>
-              <button disabled={events.length < 20} onClick={() => set(page + 1)}>
+              <button disabled={!hasOlder} onClick={() => set(page + 1)}>
                 Older
               </button>
             </div>
