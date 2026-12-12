@@ -203,6 +203,52 @@ it("rotates the session, rejects the old credentials and invalidates logout serv
   expect((await send("/auth/me", current)).status).toBe(401);
 });
 
+it("opens a read-only guest session that survives refresh and ends on logout", async () => {
+  const send = harness();
+  const previous = await bootstrap(send);
+  const account = {
+    _id: "a".repeat(24),
+    teamId: "1".repeat(24),
+    email: "viewer@incidentflow.example",
+    displayName: "Demo Viewer",
+    role: "Viewer",
+  };
+  let active = true;
+  vi.spyOn(User, "findOne").mockImplementation(() => ({
+    select: () => ({ lean: async () => (active ? { ...account } : null) }),
+  }));
+  const guest = await send("/auth/guest", { ...previous, method: "POST" });
+  expect(guest.status).toBe(200);
+  expect(guest.cookie).not.toEqual(previous.cookie);
+  expect(guest.data.user).toEqual({ ...account, guest: true });
+  expect((await send("/auth/me", previous)).status).toBe(401);
+  const current = { cookie: guest.cookie, token: guest.data.csrfToken };
+  expect((await send("/auth/me", current)).data).toEqual({ ...account, guest: true });
+  const find = vi
+    .spyOn(Incident, "findOne")
+    .mockReturnValue({ session: () => ({ lean: async () => null }) });
+  const path = "/incidents/" + "b".repeat(24);
+  expect((await send(path, current)).status).toBe(404);
+  expect(find).toHaveBeenCalled();
+  expect(
+    (
+      await send(path, {
+        ...current,
+        method: "PATCH",
+        body: { title: "change", expectedVersion: 1 },
+      })
+    ).status,
+  ).toBe(403);
+  account.role = "Responder";
+  expect((await send("/auth/me", current)).data.role).toBe("Viewer");
+  expect((await send("/incidents", { ...current, method: "POST", body: {} })).status).toBe(403);
+  expect((await send("/auth/logout", { ...current, method: "POST" })).status).toBe(204);
+  expect((await send("/auth/me", current)).status).toBe(401);
+  active = false;
+  const retry = await bootstrap(send);
+  expect((await send("/auth/guest", { ...retry, method: "POST" })).status).toBe(503);
+});
+
 it("rejects missing and foreign origins, mismatched sessions and insecure cookies", async () => {
   const send = harness();
   const a = await bootstrap(send);
