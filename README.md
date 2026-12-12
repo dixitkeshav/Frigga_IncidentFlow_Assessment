@@ -1,6 +1,10 @@
 # IncidentFlow
 
 IncidentFlow lets teams report, assign and resolve incidents with a versioned activity history.
+It addresses the problem of scattered incident reports and unclear ownership for small response teams.
+Viewers can inspect current incidents and history. Responders can record, assign, update and resolve
+them while the audit trail preserves who changed what.
+This project was built for the **Frigga Cloud Software Developer Intern Assessment** by **Keshav Dixit**.
 The project owner confirmed the application works locally after Activity 4. See the
 [development log](docs/codezero-development-log.md) for the verification results, dependency
 updates and checks that require network access. See the [final verification matrix](docs/verification.md)
@@ -25,6 +29,15 @@ React and React Router provide the browser interface. Vite builds it. Node.js an
 serve the same-origin API and built client. Mongoose persists users, incidents and events
 in MongoDB. connect-mongo stores sessions. Vitest, Testing Library and Supertest cover the flows.
 
+```mermaid
+flowchart LR
+  React[React dashboard and forms] --> Express[Express API]
+  Express --> Sessions[Session and CSRF checks]
+  Sessions --> Services[Incident services]
+  Services --> MongoDB[(MongoDB Atlas)]
+  MongoDB --> Events[Incident and audit records]
+```
+
 Four activities used the Code0 VS Code extension. Each produced a checkable result.
 
 1. **Planning.** Mapped the incident workflow and separated Viewer and Responder responsibilities.
@@ -33,6 +46,9 @@ Four activities used the Code0 VS Code extension. Each produced a checkable resu
 4. **Debugging.** Reproduced boundary failures, added regression tests and checked dependency compatibility.
 
 The [development log](docs/codezero-development-log.md) separates owner feedback from automated checks.
+The [approved plan](docs/implementation-plan.md), [architecture](docs/architecture.md),
+[API reference](docs/api-reference.md), [testing report](docs/testing-report.md), and
+[assessment matrix](docs/verification-matrix.md) provide implementation and verification details.
 
 ### CodeZero workflow screenshots
 
@@ -65,6 +81,12 @@ Only the tests simulate API responses. The application always uses same-origin /
 
 ## Run locally
 
+Clone the [public repository](https://github.com/dixitkeshav/Frigga_IncidentFlow_Assessment)
+and run all commands from its root. Node.js 22.13+ or 24.x and a MongoDB Atlas replica set
+are required. The project has one `package.json` and one lockfile. The main directories are
+`client/` for React, `server/` for Express and MongoDB, `checks/` for dependency-free rules tests,
+and `docs/` for design, API, verification and CodeZero evidence.
+
 Use Node 22.13+ (22.x) or 24.x. Run `npm ci` from the repository root to install the locked
 dependencies. For a first-time setup, copy `.env.example` to `.env`. Keep existing local
 settings and real credentials outside Git.
@@ -80,6 +102,13 @@ settings and real credentials outside Git.
   port 5173 is for a development proxy. Match the origin exactly, without a trailing slash.
   Production requires HTTPS. Set TRUST_PROXY to the actual number of trusted proxy hops
   only if the server is reachable exclusively through that path. Default is zero.
+
+The `.env.example` file lists every setting. `MONGODB_URI` names the demo database and
+`TEST_MONGODB_URI` names a separate `incidentflow_test` database. `SESSION_SECRET` is a
+random value of at least 32 characters. `DEMO_VIEWER_PASSWORD` and
+`DEMO_RESPONDER_PASSWORD` are distinct 12–256 character values used by `npm run seed`.
+`NODE_ENV` selects development or production behavior. `APP_ORIGIN`, `PORT`, and
+`TRUST_PROXY` define the public origin, listener, and trusted proxy count. Keep `.env` local.
 
 For the single-server setup, use `APP_ORIGIN=http://localhost:3000` and run the following.
 For Vite development, use port 5173 for the origin and follow the dashboard instructions
@@ -97,6 +126,12 @@ The database check builds declared indexes and verifies commit and rollback in a
 named probe database. It requires permission to create and drop collections in that database.
 Startup checks topology, indexes and transactional reads. Use a development cluster for setup.
 Run `node --test checks/rules.test.js` for rules and CSRF checks without installed packages.
+
+The latest verified run passed 24 rules tests and 29 Vitest tests, including the live Atlas API
+scenario. Lint, formatting, build, database commit/rollback, and both npm audits passed. CI runs
+the tests without Atlas credentials, so the live API test is skipped there unless a safe test URI
+is supplied. See the [testing report](docs/testing-report.md) for the evidence and remaining
+browser checks.
 
 ## Design
 
