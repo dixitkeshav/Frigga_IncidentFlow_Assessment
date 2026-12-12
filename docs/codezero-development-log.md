@@ -1,12 +1,30 @@
 # IncidentFlow development log
 
-## Latest verification — 12 December 2026
+## Final review
 
-The project owner reported that all checks were working locally after Activity 4. The owner did not provide a per-suite transcript or an audit count. The separate CodeZero run below records what could be reproduced in that environment.
+See the [verification matrix](verification.md) for the latest test counts, remaining risks and local reproduction commands. The following four activities describe work assisted by Code0 in VS Code. The project owner reported a working local run after Activity 4. The specific checks below are reproducible engineering evidence. No individual manual steps are attributed to the owner without confirmation.
+
+## Activity 1 — planning
+
+Code0 helped narrow the problem to team incident triage with an auditable status history. The approved plan used one Express application and a same-origin React client. A single database transaction can therefore update the incident and record its history. The alternative of separate services would introduce coordination work for this small workflow.
+
+Review evidence: the user approved the plan. The application boundary can be checked in `server/app.js` and `server/index.js`. The former composes routes without opening a port, and the latter waits for database readiness. The final review exercised the built HTML and API routes in-process.
+
+## Activity 2 — API and MongoDB integration
+
+Code0 helped implement team-scoped queries, session and CSRF middleware, the transition graph and versioned writes. The client supplies the version it saw. A conditional update checks that version again so a competing edit cannot silently overwrite a change. The creation key handles the separate case where the browser lost the response to a successful POST.
+
+Review evidence: the rules suite exercises all 16 status pairs. The service suite checks the team and version predicate and the transaction session passed to audit writes. The live concurrency and rollback scenario remains dependent on Atlas. See the matrix for its actual outcome.
+
+## Verification history — 12 December 2026
+
+The separate CodeZero run below records what could be reproduced during Activity 4.
 
 The updated dependency tree passes `npm ls mongodb mongoose connect-mongo`. Lint, formatting and the production build passed. Deployment has not started and requires separate approval.
 
 ## Activity 3 — React frontend
+
+Code0 helped connect the dashboard and forms to the actual API. The [offline demo](demo.html) captures the rendered interface from the responder workflow test with simulated responses.
 
 The working tree on `code0/incidentflow-final` contains the Vite/React client, shared API and UI helpers, session restoration, sign-in, dashboard, filters, creation, editing, detail, transitions and paged history. The client uses the same-origin Express API. Express serves the production build and SPA deep links separately from API errors.
 
@@ -14,9 +32,11 @@ The original client suite passed 7 tests using simulated API responses. The back
 
 ## Activity 4 — testing and debugging
 
+Code0 helped reproduce malformed requests, session failures and retry errors. Regression tests checked the before-and-after behavior. The original counts below are retained for traceability.
+
 ### Evidence and workflow trace
 
-CodeZero Code Graph and feature lookup returned no indexed match for `dixitkeshav/Frigga_IncidentFlow_Assessment`. Git showed an initial commit and untracked application files. This map comes from the **local working tree**, including the uncommitted changes. Ensure the source, tests, lockfile and this log are included in the eventual submission. Keep .env out of Git.
+The original CodeZero graph lookup had no indexed match. The workflow trace used the working tree. The implementation was subsequently committed at `fc1af72`. Final review changes are local until committed and pushed.
 
 | Workflow            | React and API contract                                                                                                                                                                                 | Express and persistence                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,7 +73,7 @@ The earlier tree paired connect-mongo 5.1.0 with an unsupported root driver 7.10
 
 The current `package.json`, lockfile and installed tree agree. connect-mongo 6.0.0 uses mongodb 7.10.0, and Mongoose 9.13.4 uses mongodb 7.9.1. The earlier peer conflict is resolved. Both installed drivers are outside the affected ranges in the reviewed [SRV validation](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), [timeout](https://github.com/advisories/GHSA-77w5-j825-v4qm) and [OIDC](https://github.com/advisories/GHSA-c5cf-gf4q-92vj) advisories.
 
-Both npm audit commands returned ENOTFOUND for registry.npmjs.org in CodeZero. A current vulnerability count remains unconfirmed here. The lockfile still includes minimatch 3.1.5 through development tooling. Include the [glob advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249) in the next full audit.
+Both npm audit commands returned ENOTFOUND for registry.npmjs.org in CodeZero. A current vulnerability count remains unconfirmed here. The lockfile still includes minimatch 3.1.5 through development tooling. The [published glob advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249) lists versions from 7.0.0 to below 11.0.1, excluding this installed version.
 
 - Login throttling is per process. A multi-instance rollout needs a shared limit. Production must use one HTTPS origin with a verified trusted proxy hop count and a transaction-capable MongoDB deployment.
 
