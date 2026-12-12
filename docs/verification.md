@@ -1,4 +1,8 @@
-# IncidentFlow final verification
+# IncidentFlow historical verification record
+
+This document preserves an earlier review when the Atlas connection failed. The issue was
+resolved. For current results, see the [verification matrix](verification-matrix.md) and
+[testing report](testing-report.md). The failure counts below describe that earlier run.
 
 Reviewed on 12 December 2026 against Frigga Cloud's Software Developer Intern assessment and the approved 72-hour plan. Scope is the working tree based on `fc1af72`, including local review changes. No deployment or submission was attempted.
 
