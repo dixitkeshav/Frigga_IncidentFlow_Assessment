@@ -504,7 +504,7 @@ dt {
   padding: 28px 0;
 }
 .hero,
-.login form {
+.login-panel {
   padding: clamp(28px, 5vw, 64px);
 }
 .hero {
@@ -531,9 +531,15 @@ dt {
   width: 150%;
   margin-left: -25%;
 }
-.login form {
+.login-panel {
   border-radius: 0 22px 22px 0;
   background: white;
+  display: grid;
+  align-content: center;
+  gap: 30px;
+}
+.login-panel form {
+  padding: 0;
   justify-content: center;
 }
 .login h1 {
@@ -664,7 +670,7 @@ dt {
   .hero > svg {
     display: none;
   }
-  .login form {
+  .login-panel {
     border-radius: 0 0 18px 18px;
   }
 }
