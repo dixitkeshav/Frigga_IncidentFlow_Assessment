@@ -2,7 +2,7 @@ import { promisify } from "node:util";
 import { fail } from "../middleware/errors.js";
 import { token } from "../middleware/csrf.js";
 import { cookieName } from "../middleware/session.js";
-import { fields, string } from "../validation.js";
+import { fields, requireJson, string } from "../validation.js";
 import * as service from "./service.js";
 
 export function bootstrap(req, res) {
@@ -10,7 +10,7 @@ export function bootstrap(req, res) {
 }
 
 export async function login(req, res) {
-  if (!req.is("application/json")) fail(415, "unsupported_media");
+  requireJson(req);
   fields(req.body, ["email", "password"]);
   const email = string(req.body.email, "email", 254).toLowerCase();
   const { password } = req.body;
