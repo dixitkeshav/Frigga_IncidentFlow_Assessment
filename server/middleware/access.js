@@ -8,10 +8,11 @@ export async function authenticated(req, res, next) {
     .select("displayName email teamId role")
     .lean();
   if (!req.user) fail(401, "login_required");
+  if (req.session.guest) req.user.role = "Viewer";
   next();
 }
 
 export function responder(req, res, next) {
-  if (req.user.role !== "Responder") fail(403, "responder_required");
+  if (req.session.guest || req.user.role !== "Responder") fail(403, "responder_required");
   next();
 }
