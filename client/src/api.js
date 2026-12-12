@@ -11,11 +11,13 @@ const messages = {
   idempotency_conflict:
     "This draft was already submitted with different details. Check the dashboard before creating another.",
   invalid_assignee: "Select an active responder.",
+  demo_unavailable: "The preview is temporarily unavailable. Please try again later.",
 };
 export async function api(path, { method = "GET", body, key, signal } = {}) {
   const headers = { Accept: "application/json" };
   if (method !== "GET") {
-    if (!csrf || path === "/auth/login") csrf = (await api("/auth/csrf")).csrfToken;
+    if (!csrf || path === "/auth/login" || path === "/auth/guest")
+      csrf = (await api("/auth/csrf")).csrfToken;
     headers["X-CSRF-Token"] = csrf;
     if (body) headers["Content-Type"] = "application/json";
     if (key) headers["Idempotency-Key"] = key;
