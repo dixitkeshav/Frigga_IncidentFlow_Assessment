@@ -1,5 +1,9 @@
 import { fail } from "./middleware/errors.js";
 
+export function requireJson(req) {
+  if (!req.is("application/json")) fail(415, "unsupported_media");
+}
+
 export function fields(body, allowed) {
   if (
     !body ||
