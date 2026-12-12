@@ -110,3 +110,7 @@ Use NODE_ENV=development, APP_ORIGIN=http://localhost:3000 and PORT=3000 for the
 3. Investigate, monitor, resolve and reopen. Confirm missing reasons fail, resolved edits are locked, history is newest first and prior resolution data survives. Check error, loading and empty states with network throttling.
 4. At 320, 390, 768 and 1280 CSS pixels, test long titles, 200% zoom, keyboard-only navigation, focus visibility, form labels, screen-reader announcements and no horizontal overflow. Check the skip link and disabled submit controls.
 5. Before release verify TLS, Secure and HttpOnly cookies, SameSite=Lax, the actual proxy path and session persistence across restart in an approved environment. No deployment is authorized by this log.
+
+## Final standalone Codex review
+
+The final verification and release work was performed with standalone Codex after the four CodeZero activities above. This work includes the compatible MongoDB dependency update, targeted logout, storage, validation, seed, and timeline fixes, final documentation, CI setup, and GitHub delivery. It is not attributed to CodeZero. The original CodeZero conversation history was not fully accessible from the repository. The available planning files, task notes, development records, and three genuine screenshots support the four activities described above. The screenshots are linked from the README. Historical DNS failures in the earlier activity record remain there as historical evidence. Current Atlas results are recorded in [testing-report.md](testing-report.md).
