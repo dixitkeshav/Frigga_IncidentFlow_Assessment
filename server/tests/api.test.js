@@ -9,6 +9,8 @@ import { User } from "../auth/User.js";
 import { hashPassword } from "../auth/service.js";
 import { Event } from "../incidents/Event.js";
 import { Incident } from "../incidents/Incident.js";
+import { create } from "../incidents/service.js";
+import { createInput } from "../incidents/validation.js";
 
 const uri = process.env.TEST_MONGODB_URI;
 const origin = "http://localhost:3000";
@@ -177,6 +179,25 @@ it.skipIf(!uri)(
         .set(viewer.headers)
         .expect(204);
       await viewer.agent.get(url).expect(401);
+      const fixture = createInput({ ...input, title: "Seed verification" });
+      const seedKey = randomUUID();
+      const provision = () =>
+        create(teammate.user, seedKey, fixture, ["Investigating", "Monitoring", "Resolved"]);
+      const write = Event.create.bind(Event);
+      vi.spyOn(Event, "create").mockImplementation((docs, options) => {
+        if (docs[0].version === 3) throw Error("seed interrupted");
+        return write(docs, options);
+      });
+      await expect(provision()).rejects.toThrow("seed interrupted");
+      vi.restoreAllMocks();
+      expect(await Incident.countDocuments({ teamId: teams[0], createKey: seedKey })).toBe(0);
+      expect(await Event.countDocuments({ teamId: teams[0], actorId: teammate.user._id })).toBe(0);
+      const seeded = await provision();
+      const replayed = await provision();
+      expect(seeded.item).toMatchObject({ status: "Resolved", version: 4 });
+      expect(replayed.created).toBe(false);
+      expect(replayed.item._id).toEqual(seeded.item._id);
+      expect(await Event.countDocuments({ incidentId: seeded.item._id })).toBe(4);
     } finally {
       vi.restoreAllMocks();
       try {
