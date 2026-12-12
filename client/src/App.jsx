@@ -4,7 +4,7 @@ import { api, useLoad, useSubmit } from "./api";
 import { Team, Brand, Loading, Message } from "./ui";
 import Dashboard from "./incidents/Dashboard";
 import Detail from "./incidents/Detail";
-import Form, { draftKey } from "./incidents/Form";
+import Form, { clearDraft, draftKey } from "./incidents/Form";
 
 function Login({ onLogin, expired }) {
   const task = useSubmit(async (fields) => {
@@ -70,16 +70,18 @@ function Login({ onLogin, expired }) {
 
 function Workspace({ user, onLogout }) {
   const people = useLoad("/responders");
-  const write = user.role === "Responder";
+  const [revoked, setRevoked] = useState(false);
+  const write = user.role === "Responder" && !revoked;
+  useEffect(() => {
+    const revoke = () => setRevoked(true);
+    window.addEventListener("responder-revoked", revoke);
+    return () => window.removeEventListener("responder-revoked", revoke);
+  }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const logout = useSubmit(async () => {
     await api("/auth/logout", { method: "POST" });
-    try {
-      sessionStorage.removeItem(draftKey(user));
-    } catch {
-      // Restricted browser storage must not prevent completing logout.
-    }
+    clearDraft(draftKey(user));
     navigate("/", { replace: true });
     onLogout();
   });
@@ -98,7 +100,7 @@ function Workspace({ user, onLogout }) {
           </Link>
           <div className="identity">
             <strong>{user.displayName}</strong>
-            <small>{user.role}</small>
+            <small>{revoked ? "Viewer" : user.role}</small>
           </div>
           <form onSubmit={logout.submit}>
             <button disabled={logout.pending}>Sign out</button>
@@ -106,6 +108,7 @@ function Workspace({ user, onLogout }) {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
+        {revoked && <p role="alert">Your access is now read-only. The change was not saved.</p>}
         <Message error={logout.error} />
         {people.error && <Message {...people} />}
         <Routes>
