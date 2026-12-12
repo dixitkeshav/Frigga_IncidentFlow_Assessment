@@ -1,0 +1,49 @@
+{
+  "name": "incidentflow",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
+  "scripts": {
+    "dev:client": "vite",
+    "dev:server": "node --watch --env-file-if-exists=.env server/index.js",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "seed": "node --env-file-if-exists=.env server/scripts/seed.js",
+    "check:db": "node --env-file-if-exists=.env server/scripts/check-db.js",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "node --test checks/rules.test.js && node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run"
+  },
+  "dependencies": {
+    "connect-mongo": "6.0.0",
+    "express": "5",
+    "express-rate-limit": "8",
+    "express-session": "1",
+    "helmet": "8",
+    "mongodb": "7.10.0",
+    "mongoose": "9.13.4",
+    "react": "19",
+    "react-dom": "19",
+    "react-router-dom": "7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9",
+    "@tailwindcss/vite": "4",
+    "@testing-library/dom": "10",
+    "@testing-library/jest-dom": "6",
+    "@testing-library/react": "16",
+    "@testing-library/user-event": "14",
+    "@vitejs/plugin-react": "5",
+    "eslint": "9",
+    "eslint-plugin-react-hooks": "7",
+    "globals": "16",
+    "jsdom": "27",
+    "prettier": "3",
+    "supertest": "7",
+    "tailwindcss": "4",
+    "vite": "7",
+    "vitest": "4"
+  }
+}
