@@ -8,7 +8,7 @@ This project was built for the **Frigga Cloud Software Developer Intern Assessme
 The project owner confirmed the application works locally after Activity 4. See the
 [development log](docs/codezero-development-log.md) for the verification results, dependency
 updates and checks that require network access. See the [final verification matrix](docs/verification-matrix.md)
-for current evidence and limitations. Deployment awaits separate approval.
+for current evidence and limitations. The [live app](https://incidentflow-ul4r.onrender.com) runs on Render.
 
 ## Short demonstration
 
@@ -17,7 +17,12 @@ steps to see the dashboard, creation form, resolution and reopening history. The
 captured from the actual React workflow test with simulated API responses. No server or
 password is needed. GitHub's file viewer shows the source, so open the file locally.
 
-For a live demonstration, follow the setup below and sign in as `responder@incidentflow.example`
+For a live read-only demonstration, open the [app](https://incidentflow-ul4r.onrender.com)
+and select **Explore without signing in**. This opens the seeded demo Viewer account and
+shows incidents and activity without edit controls. Preview data is public, so do not put
+private information in the demo team. The preview requires the demo database to be seeded.
+
+To test responder actions, follow the setup below and sign in as `responder@incidentflow.example`
 using the password supplied at seed time. Select **New incident**, enter a title and description,
 then create it. Move it to **Investigating**, resolve it with a summary and reopen it with a reason.
 Check that Activity keeps both entries. Sign in as `viewer@incidentflow.example` to see the
@@ -127,7 +132,7 @@ named probe database. It requires permission to create and drop collections in t
 Startup checks topology, indexes and transactional reads. Use a development cluster for setup.
 Run `node --test checks/rules.test.js` for rules and CSRF checks without installed packages.
 
-The latest verified run passed 24 rules tests and 29 Vitest tests, including the live Atlas API
+The latest verified run passed 24 rules tests and 31 Vitest tests, including the live Atlas API
 scenario. Lint, formatting, build, database commit/rollback, and both npm audits passed. CI runs
 the tests without Atlas credentials, so the live API test is skipped there unless a safe test URI
 is supplied. See the [testing report](docs/testing-report.md) for the evidence and remaining
@@ -135,8 +140,8 @@ browser checks.
 
 ## Known limits and next steps
 
-The public repository is the submission artifact. A hosted deployment and live app screenshots
-were not produced. The CodeZero images above document the development workflow. Browser checks
+The public repository and hosted Render app are the submission artifacts. The CodeZero images
+above document the development workflow. Browser checks
 for narrow screens and screen readers remain open. Search scans the team's incident text, and
 login throttling is local to one server process. At larger scale, measure search and pagination
 queries and use a shared rate limiter. See the [testing report](docs/testing-report.md).
