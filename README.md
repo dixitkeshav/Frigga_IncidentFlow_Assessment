@@ -7,7 +7,7 @@ them while the audit trail preserves who changed what.
 This project was built for the **Frigga Cloud Software Developer Intern Assessment** by **Keshav Dixit**.
 The project owner confirmed the application works locally after Activity 4. See the
 [development log](docs/codezero-development-log.md) for the verification results, dependency
-updates and checks that require network access. See the [final verification matrix](docs/verification.md)
+updates and checks that require network access. See the [final verification matrix](docs/verification-matrix.md)
 for current evidence and limitations. Deployment awaits separate approval.
 
 ## Short demonstration
@@ -54,7 +54,7 @@ The [approved plan](docs/implementation-plan.md), [architecture](docs/architectu
 
 The screenshots below show the project workspace and the CodeZero planning and task views
 captured during development. The task states and chat text reflect the time each screenshot
-was taken. Current verification results are in the [verification matrix](docs/verification.md).
+was taken. Current verification results are in the [verification matrix](docs/verification-matrix.md).
 
 ![IncidentFlow project open in VS Code with the CodeZero chat and task panel](docs/screenshots/codezero-workspace.png)
 
