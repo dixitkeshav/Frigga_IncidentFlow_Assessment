@@ -1,6 +1,6 @@
 import * as service from "./service.js";
 import * as validate from "./validation.js";
-import { fields } from "../validation.js";
+import { fields, requireJson } from "../validation.js";
 import { list } from "./query.js";
 
 export async function index(req, res) {
@@ -19,6 +19,7 @@ export async function history(req, res) {
 }
 
 export async function create(req, res) {
+  requireJson(req);
   const key = validate.key(req.get("Idempotency-Key"));
   const result = await service.create(req.user, key, validate.createInput(req.body));
   res.status(result.created ? 201 : 200).json(result.item);
@@ -26,6 +27,7 @@ export async function create(req, res) {
 
 export function update(parse) {
   return async (req, res) => {
+    requireJson(req);
     res.json(await service.change(req.user, validate.id(req.params.id), parse(req.body)));
   };
 }
