@@ -34,6 +34,9 @@ export async function api(path, { method = "GET", body, key, signal } = {}) {
     throw new Error("Cannot reach the API. Check your connection and try again.");
   }
   if (!response.ok) {
+    if (response.status === 403 && data.code === "responder_required" && !signal?.aborted) {
+      window.dispatchEvent(new Event("responder-revoked"));
+    }
     if (response.status === 401 || data.code === "csrf_failed") {
       csrf = undefined;
       if (!signal?.aborted && path !== "/auth/login" && path !== "/auth/me")
