@@ -3,7 +3,48 @@
 IncidentFlow lets teams report, assign and resolve incidents with a versioned activity history.
 The project owner confirmed the application works locally after Activity 4. See the
 [development log](docs/codezero-development-log.md) for the verification results, dependency
-updates and checks that require network access. Deployment awaits separate approval.
+updates and checks that require network access. See the [final verification matrix](docs/verification.md)
+for current evidence and limitations. Deployment awaits separate approval.
+
+## Short demonstration
+
+Open [docs/demo.html](docs/demo.html) in a browser from a local checkout. Expand the four
+steps to see the dashboard, creation form, resolution and reopening history. The views were
+captured from the actual React workflow test with simulated API responses. No server or
+password is needed. GitHub's file viewer shows the source, so open the file locally.
+
+For a live demonstration, follow the setup below and sign in as `responder@incidentflow.example`
+using the password supplied at seed time. Select **New incident**, enter a title and description,
+then create it. Move it to **Investigating**, resolve it with a summary and reopen it with a reason.
+Check that Activity keeps both entries. Sign in as `viewer@incidentflow.example` to see the
+same incident without write controls. The [API walkthrough](#api-walkthrough) exercises the HTTP routes.
+
+## Technology and Code0 development
+
+React and React Router provide the browser interface. Vite builds it. Node.js and Express
+serve the same-origin API and built client. Mongoose persists users, incidents and events
+in MongoDB. connect-mongo stores sessions. Vitest, Testing Library and Supertest cover the flows.
+
+Four activities used the Code0 VS Code extension. Each produced a checkable result.
+
+1. **Planning.** Mapped the incident workflow and separated Viewer and Responder responsibilities.
+2. **API and persistence.** Implemented team checks, session rotation, versioned writes and transactional history.
+3. **Frontend.** Connected dashboard filters, forms and history to the API and tested duplicate submission recovery.
+4. **Debugging.** Reproduced boundary failures, added regression tests and checked dependency compatibility.
+
+The [development log](docs/codezero-development-log.md) separates owner feedback from automated checks.
+
+### CodeZero workflow screenshots
+
+The screenshots below show the project workspace and the CodeZero planning and task views
+captured during development. The task states and chat text reflect the time each screenshot
+was taken. Current verification results are in the [verification matrix](docs/verification.md).
+
+![IncidentFlow project open in VS Code with the CodeZero chat and task panel](docs/screenshots/codezero-workspace.png)
+
+![CodeZero chat alongside the IncidentFlow implementation plan](docs/screenshots/codezero-chat-plan.png)
+
+![CodeZero task list for the IncidentFlow repository](docs/screenshots/codezero-tasks.png)
 
 ## React dashboard
 
