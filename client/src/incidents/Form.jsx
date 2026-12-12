@@ -7,6 +7,14 @@ export function draftKey(user) {
   return "incidentflow:" + user.teamId + ":" + user._id;
 }
 
+export function clearDraft(storage) {
+  try {
+    sessionStorage.removeItem(storage);
+  } catch {
+    // Storage is optional. A successful server operation must still complete.
+  }
+}
+
 function recover(storage) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(storage));
@@ -35,6 +43,7 @@ export default function Form({ item }) {
   const [draft, setDraft] = useState(() => (item ? null : recover(storage)));
   const initial = item || draft?.body;
   const [conflict, setConflict] = useState(false);
+  const [memoryOnly, setMemoryOnly] = useState(false);
   const task = useSubmit(async (fields) => {
     const body = {
       title: fields.get("title").trim(),
@@ -55,18 +64,23 @@ export default function Form({ item }) {
       });
     } else {
       const entry = { body, key: draft?.key || crypto.randomUUID() };
-      sessionStorage.setItem(storage, JSON.stringify(entry));
       setDraft(entry);
+      try {
+        sessionStorage.setItem(storage, JSON.stringify(entry));
+        setMemoryOnly(false);
+      } catch {
+        setMemoryOnly(true);
+      }
       try {
         saved = await api("/incidents", { method: "POST", body, key: entry.key });
       } catch (e) {
-        if (e.status === 422) {
-          sessionStorage.removeItem(storage);
+        if (e.status === 422 || e.code === "responder_required") {
+          clearDraft(storage);
           setDraft(null);
         } else if (e.status === 409) setConflict(true);
         throw e;
       }
-      sessionStorage.removeItem(storage);
+      clearDraft(storage);
     }
     navigate("/incidents/" + saved._id + search, {
       replace: true,
@@ -84,6 +98,7 @@ export default function Form({ item }) {
           <p role="status">
             Submission unconfirmed. Retry the same request or check the dashboard before discarding
             it.
+            {memoryOnly && " Storage unavailable. Retry before leaving this page."}
           </p>
         )}
         <label>
@@ -158,7 +173,7 @@ export default function Form({ item }) {
             <button
               type="button"
               onClick={() => {
-                sessionStorage.removeItem(storage);
+                clearDraft(storage);
                 navigate("/" + search);
               }}
             >
