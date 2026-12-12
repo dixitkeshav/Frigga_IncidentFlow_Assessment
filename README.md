@@ -133,6 +133,14 @@ the tests without Atlas credentials, so the live API test is skipped there unles
 is supplied. See the [testing report](docs/testing-report.md) for the evidence and remaining
 browser checks.
 
+## Known limits and next steps
+
+The public repository is the submission artifact. A hosted deployment and live app screenshots
+were not produced. The CodeZero images above document the development workflow. Browser checks
+for narrow screens and screen readers remain open. Search scans the team's incident text, and
+login throttling is local to one server process. At larger scale, measure search and pagination
+queries and use a shared rate limiter. See the [testing report](docs/testing-report.md).
+
 ## Design
 
 - Express 5 routes apply access checks before controllers parse allowlisted fields. Rejected
