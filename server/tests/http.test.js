@@ -14,7 +14,7 @@ import { hashPassword } from "../auth/service.js";
 // Exercise Express directly, including its parser, cookie handling and session rotation.
 // Keep MongoDB persistence checks in api.test.js.
 const origin = "https://incidents.example";
-function harness() {
+function harness(address = "127.0.0.1") {
   vi.spyOn(MongoStore, "create").mockReturnValue(new session.MemoryStore());
   const app = createApp({ origin, proxy: 0, production: true, secret: randomUUID() });
   return async function send(
@@ -37,7 +37,7 @@ function harness() {
       },
     });
     socket.encrypted = secure;
-    Object.defineProperty(socket, "remoteAddress", { value: "127.0.0.1" });
+    Object.defineProperty(socket, "remoteAddress", { value: address });
     const req = new IncomingMessage(socket);
     req.method = method;
     req.url = "/api/v1" + path;
@@ -71,6 +71,20 @@ function harness() {
   };
 }
 afterEach(() => vi.restoreAllMocks());
+
+it("returns a generic credential error and throttles repeated unsuccessful logins", async () => {
+  const send = harness("192.0.2.10");
+  const auth = await bootstrap(send);
+  vi.spyOn(User, "findOne").mockReturnValue({ select: () => ({ lean: async () => null }) });
+  const attempt = (body) => send("/auth/login", { ...auth, body });
+  const denied = await attempt({ email: "unknown@example.org", password: randomUUID() });
+  expect(denied.status).toBe(401);
+  expect(denied.data.code).toBe("invalid_credentials");
+  for (let i = 1; i < 10; i++) expect((await attempt({})).status).toBe(422);
+  const limited = await attempt({});
+  expect(limited.status).toBe(429);
+  expect(limited.data.code).toBe("too_many_attempts");
+});
 
 it("checks membership and role on every request and scopes detail and history to the team", async () => {
   const send = harness();
@@ -118,6 +132,9 @@ it("checks membership and role on every request and scopes detail and history to
   expect(events).not.toHaveBeenCalled();
   active = false;
   expect((await send(path, auth)).status).toBe(401);
+  expect((await send("/auth/logout", { ...auth, method: "POST" })).status).toBe(204);
+  active = true;
+  expect((await send("/auth/me", auth)).status).toBe(401);
 });
 
 it("fails closed when production HTTPS is missing", async () => {
@@ -172,6 +189,13 @@ it("rotates the session, rejects the old credentials and invalidates logout serv
   expect((await send("/auth/me", previous)).status).toBe(401);
   const current = { cookie: login.cookie, token: login.data.csrfToken };
   expect((await send("/auth/me", current)).data).toEqual(identity);
+  for (const [path, method] of [
+    ["/incidents", "POST"],
+    ["/incidents/" + identity._id, "PATCH"],
+    ["/incidents/" + identity._id + "/transitions", "POST"],
+  ]) {
+    expect((await send(path, { ...current, method })).status).toBe(415);
+  }
   expect(
     (await send("/auth/logout", { ...current, method: "POST", token: previous.token })).status,
   ).toBe(403);
