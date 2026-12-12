@@ -10,6 +10,50 @@ afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();
 });
+test("guest preview opens without credentials and remains read-only", async () => {
+  const guest = {
+    _id: "guest",
+    teamId: "demo",
+    role: "Viewer",
+    displayName: "Demo Viewer",
+    guest: true,
+  };
+  let signedIn = false;
+  const fetcher = vi.fn(async (url) => {
+    const path = url.split("/api/v1")[1];
+    if (path === "/auth/csrf") return Response.json({ csrfToken: "token" });
+    if (path === "/auth/me")
+      return signedIn
+        ? Response.json(guest)
+        : Response.json({ code: "login_required" }, { status: 401 });
+    if (path === "/auth/guest") {
+      signedIn = true;
+      return Response.json({ user: guest, csrfToken: "guest-token" });
+    }
+    if (path === "/responders") return Response.json([]);
+    if (path === "/incidents")
+      return Response.json({
+        items: [],
+        page: 1,
+        limit: 20,
+        total: 0,
+        active: 0,
+        byStatus: {},
+        bySeverity: {},
+      });
+    return Response.json({ code: "unexpected_request" }, { status: 500 });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Explore without signing in" }));
+  await screen.findByText("Read-only preview");
+  expect(screen.queryByRole("link", { name: /new incident/i })).toBeNull();
+  expect(fetcher.mock.calls.some(([url]) => url.endsWith("/auth/login"))).toBe(false);
+});
 test("a blocked storage write still allows a safe retry with the original key", async () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new Error("Storage unavailable");
