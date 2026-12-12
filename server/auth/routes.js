@@ -14,5 +14,6 @@ const throttle = rateLimit({
 auth.get("/auth/csrf", controller.bootstrap);
 auth.post("/auth/login", throttle, controller.login);
 auth.get("/auth/me", authenticated, (req, res) => res.json(req.user));
-auth.post("/auth/logout", authenticated, controller.logout);
+// CSRF is enforced upstream. Revoked users must still be able to destroy their session.
+auth.post("/auth/logout", controller.logout);
 auth.get("/responders", authenticated, controller.responders);
