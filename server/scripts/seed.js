@@ -3,7 +3,7 @@ import { connect } from "../db.js";
 import { database } from "../config.js";
 import { hashPassword } from "../auth/service.js";
 import { User } from "../auth/User.js";
-import { create, change } from "../incidents/service.js";
+import { create } from "../incidents/service.js";
 import { createInput } from "../incidents/validation.js";
 import { severities, statuses } from "../incidents/transitions.js";
 
@@ -52,16 +52,7 @@ async function seed(env) {
       severity: severities[i % 4],
       assigneeId: i % 2 ? actor.id : null,
     });
-    const { item, created } = await create(actor, key, input);
-    if (!created) continue;
-    let version = 1;
-    for (const target of statuses.slice(1, 1 + (i % 4))) {
-      await change(actor, item._id, {
-        expectedVersion: version++,
-        target,
-        reason: "Demo recovery",
-      });
-    }
+    await create(actor, key, input, statuses.slice(1, 1 + (i % 4)));
   }
 }
 try {
