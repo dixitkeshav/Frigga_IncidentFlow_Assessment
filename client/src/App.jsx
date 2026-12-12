@@ -11,6 +11,10 @@ function Login({ onLogin, expired }) {
     const { user } = await api("/auth/login", { method: "POST", body: Object.fromEntries(fields) });
     onLogin(user);
   });
+  const preview = useSubmit(async () => {
+    const { user } = await api("/auth/guest", { method: "POST" });
+    onLogin(user);
+  });
   return (
     <main className="login">
       <section className="hero">
@@ -38,32 +42,41 @@ function Login({ onLogin, expired }) {
           ))}
         </svg>
       </section>
-      <form className="stack" onSubmit={task.submit}>
-        <h1>Sign in</h1>
-        <p>
-          {expired
-            ? "Your session ended. Sign in to continue."
-            : "Use your team account to continue."}
-        </p>
-        <label>
-          Email
-          <input type="email" name="email" required autoComplete="username" maxLength={254} />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            name="password"
-            required
-            autoComplete="current-password"
-            maxLength={256}
-          />
-        </label>
-        <Message error={task.error} />
-        <button className="primary" disabled={task.pending}>
-          {task.pending ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+      <div className="login-panel">
+        <form className="stack" onSubmit={task.submit}>
+          <h1>Sign in</h1>
+          <p>
+            {expired
+              ? "Your session ended. Sign in to continue."
+              : "Use your team account to continue."}
+          </p>
+          <label>
+            Email
+            <input type="email" name="email" required autoComplete="username" maxLength={254} />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              name="password"
+              required
+              autoComplete="current-password"
+              maxLength={256}
+            />
+          </label>
+          <Message error={task.error} />
+          <button className="primary" disabled={task.pending}>
+            {task.pending ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+        <form className="stack" onSubmit={preview.submit}>
+          <p>Just looking? Open a read-only preview.</p>
+          <Message error={preview.error} />
+          <button type="submit" disabled={preview.pending}>
+            {preview.pending ? "Opening preview…" : "Explore without signing in"}
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
@@ -71,7 +84,7 @@ function Login({ onLogin, expired }) {
 function Workspace({ user, onLogout }) {
   const people = useLoad("/responders");
   const [revoked, setRevoked] = useState(false);
-  const write = user.role === "Responder" && !revoked;
+  const write = user.role === "Responder" && !user.guest && !revoked;
   useEffect(() => {
     const revoke = () => setRevoked(true);
     window.addEventListener("responder-revoked", revoke);
@@ -100,10 +113,10 @@ function Workspace({ user, onLogout }) {
           </Link>
           <div className="identity">
             <strong>{user.displayName}</strong>
-            <small>{revoked ? "Viewer" : user.role}</small>
+            <small>{user.guest ? "Read-only preview" : revoked ? "Viewer" : user.role}</small>
           </div>
           <form onSubmit={logout.submit}>
-            <button disabled={logout.pending}>Sign out</button>
+            <button disabled={logout.pending}>{user.guest ? "Exit preview" : "Sign out"}</button>
           </form>
         </nav>
       </header>
