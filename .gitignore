@@ -1,0 +1,8 @@
+.code0/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+*.log
