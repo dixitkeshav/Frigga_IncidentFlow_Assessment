@@ -44,7 +44,7 @@ async function record(session, actorId, item, type, changes, reason) {
   });
 }
 
-export async function create(user, createKey, input) {
+export async function create(user, createKey, input, seedTransitions = []) {
   const scope = { teamId: user.teamId, reporterId: user._id, createKey };
   const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
   async function replay(session = null) {
@@ -61,7 +61,12 @@ export async function create(user, createKey, input) {
       await checkAssignee(user.teamId, input.assigneeId, session);
       const [doc] = await Incident.create([{ ...input, ...scope, requestHash }], { session });
       await record(session, user._id, doc, "created", { ...input, status: doc.status });
-      return { created: true, item: await find(user.teamId, doc._id, session) };
+      // Only the seed script supplies transitions. Commit the whole fixture or none of it.
+      let item = await find(user.teamId, doc._id, session);
+      for (const target of seedTransitions) {
+        item = await applyChange(user, item, { target, reason: "Demo recovery" }, session);
+      }
+      return { created: true, item };
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -72,35 +77,38 @@ export async function create(user, createKey, input) {
   }
 }
 
-export function change(user, id, { expectedVersion, changes, target, reason }) {
-  const { teamId } = user;
+export function change(user, id, input) {
   return mongoose.connection.transaction(async (session) => {
-    const before = await find(teamId, id, session);
-    if (before.version !== expectedVersion) fail(409, "stale_version");
-    let patch;
-    if (target) {
-      patch = transition(before.status, target, reason);
-    } else {
-      if (before.status === "Resolved") fail(409, "resolved_incident_locked");
-      patch = {};
-      for (const [field, value] of Object.entries(changes)) {
-        const old =
-          field === "assigneeId" ? (before.assigneeId?.toString() ?? null) : before[field];
-        if (old !== value) patch[field] = value;
-      }
-      if (!Object.keys(patch).length) fail(422, "no_changes");
-      await checkAssignee(teamId, patch.assigneeId, session);
-    }
-    const item = await Incident.findOneAndUpdate(
-      { _id: id, teamId, version: expectedVersion },
-      { $set: patch, $inc: { version: 1 } },
-      { returnDocument: "after", session, runValidators: true },
-    ).lean();
-    if (!item) fail(409, "stale_version");
-    const delta = Object.fromEntries(
-      Object.entries(patch).map(([field, to]) => [field, { from: before[field], to }]),
-    );
-    await record(session, user._id, item, target ? "transitioned" : "edited", delta, reason);
-    return item;
+    const before = await find(user.teamId, id, session);
+    if (before.version !== input.expectedVersion) fail(409, "stale_version");
+    return applyChange(user, before, input, session);
   });
+}
+
+async function applyChange(user, before, { changes, target, reason }, session) {
+  const { teamId } = user;
+  let patch;
+  if (target) {
+    patch = transition(before.status, target, reason);
+  } else {
+    if (before.status === "Resolved") fail(409, "resolved_incident_locked");
+    patch = {};
+    for (const [field, value] of Object.entries(changes)) {
+      const old = field === "assigneeId" ? (before.assigneeId?.toString() ?? null) : before[field];
+      if (old !== value) patch[field] = value;
+    }
+    if (!Object.keys(patch).length) fail(422, "no_changes");
+    await checkAssignee(teamId, patch.assigneeId, session);
+  }
+  const item = await Incident.findOneAndUpdate(
+    { _id: before._id, teamId, version: before.version },
+    { $set: patch, $inc: { version: 1 } },
+    { returnDocument: "after", session, runValidators: true },
+  ).lean();
+  if (!item) fail(409, "stale_version");
+  const delta = Object.fromEntries(
+    Object.entries(patch).map(([field, to]) => [field, { from: before[field], to }]),
+  );
+  await record(session, user._id, item, target ? "transitioned" : "edited", delta, reason);
+  return item;
 }
