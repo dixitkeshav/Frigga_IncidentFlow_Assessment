@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>IncidentFlow · Responder walkthrough</title>
+    <link rel="stylesheet" href="../client/src/styles.css" />
+    <style>
+      .guide {
+        padding: 20px 4%;
+        background: #102d39;
+        color: #fff;
+      }
+      .guide p {
+        max-width: 70ch;
+        margin-top: 8px;
+      }
+      details {
+        border: 1px solid #bacad1;
+        border-radius: 12px;
+        margin: 18px auto;
+        background: white;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: bold;
+        color: #006c59;
+        padding: 18px;
+      }
+      summary:focus-visible {
+        outline: 3px solid #167ac9;
+      }
+      details > p {
+        padding: 0 18px 18px;
+      }
+      .preview {
+        background: #f4f7f8;
+        padding: 2%;
+        border-radius: 12px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="guide">
+      <h1>IncidentFlow · Responder walkthrough</h1>
+      <p>
+        Expand each step to review the captured React interface. These read-only views use test data
+        and simulated API responses. No connection or login is needed.
+      </p>
+    </div>
+    <main>
+      <details open>
+        <summary>1 · Review the queue</summary>
+        <p>
+          One open incident appears in the filtered totals. A responder can start another report.
+        </p>
+        <div inert class="preview">
+          <div class="row heading">
+            <h1>Incidents</h1>
+            <a class="primary button" data-discover="true"
+              ><span aria-hidden="true">＋</span> New incident</a
+            >
+          </div>
+          <section class="metrics" aria-label="Filtered incident summary">
+            <article>
+              <div>Total incidents<strong>1</strong></div>
+              <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 4h18v16H3z M3 10h18 M10 10v10"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </article>
+            <article>
+              <div>Active<strong>1</strong></div>
+              <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M1 12h6l3-8 5 16 3-8h5"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </article>
+            <article>
+              <div>Resolved<strong>0</strong></div>
+              <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M5 12l5 5 9-10"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </article>
+            <article class="distribution">
+              <div>Severity distribution</div>
+              <div class="bar" aria-hidden="true">
+                <span class="SEV1" style="flex: 1 1 0%"></span
+                ><span class="SEV2" style="flex: 0 1 0%"></span
+                ><span class="SEV3" style="flex: 0 1 0%"></span
+                ><span class="SEV4" style="flex: 0 1 0%"></span>
+              </div>
+              <div class="legend">
+                <span class="SEV1">SEV1 <b>1</b></span
+                ><span class="SEV2">SEV2 <b>0</b></span
+                ><span class="SEV3">SEV3 <b>0</b></span
+                ><span class="SEV4">SEV4 <b>0</b></span>
+              </div>
+            </article>
+          </section>
+          <section class="panel" aria-label="Incident list">
+            <div class="tools">
+              <form role="search">
+                <input
+                  aria-label="Search incidents"
+                  maxlength="100"
+                  placeholder="Search incidents…"
+                  type="search"
+                  value=""
+                  name="q"
+                /><button aria-label="Search">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <circle cx="10" cy="10" r="7"></circle>
+                    <path d="m15 15 7 7"></path>
+                  </svg>
+                </button>
+              </form>
+              <select aria-label="Status">
+                <option value="" selected="">All statuses</option>
+                <option>Open</option>
+                <option>Investigating</option>
+                <option>Monitoring</option>
+                <option>Resolved</option></select
+              ><select aria-label="Severity">
+                <option value="" selected="">All severities</option>
+                <option>SEV1</option>
+                <option>SEV2</option>
+                <option>SEV3</option>
+                <option>SEV4</option></select
+              ><select aria-label="Assignee">
+                <option value="" selected="">All assignees</option>
+                <option value="unassigned">Unassigned</option>
+                <option value="user">Alex</option></select
+              ><select aria-label="Sort incidents">
+                <option value="createdAt-desc" selected="">Newest first</option>
+                <option value="createdAt-asc">Oldest first</option>
+                <option value="updatedAt-desc">Recently updated</option>
+                <option value="updatedAt-asc">Least recently updated</option>
+                <option value="severity-asc">Highest severity</option>
+                <option value="severity-desc">Lowest severity</option>
+              </select>
+            </div>
+            <table>
+              <caption class="sr">
+                Matching incidents
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Incident</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Assignee</th>
+                  <th scope="col">Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a data-discover="true">Timeout</a></td>
+                  <td data-label="Severity"><span class="tag SEV1">SEV1</span></td>
+                  <td data-label="Status"><span class="tag Open">Open</span></td>
+                  <td data-label="Assignee">Unassigned</td>
+                  <td data-label="Updated">
+                    <time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <footer class="row">
+              <span role="status">1 incident · Page 1 of 1</span>
+              <div class="actions">
+                <button disabled="">Previous</button><button disabled="">Next</button>
+              </div>
+            </footer>
+          </section>
+        </div>
+      </details>
+      <details>
+        <summary>2 · Report a delay</summary>
+        <p>Alex records a growing mail queue and chooses SEV3 for Delayed receipts.</p>
+        <div inert class="preview">
+          <section class="narrow">
+            <a class="back" data-discover="true">← All incidents</a>
+            <h1>New incident</h1>
+            <form class="panel pad stack">
+              <label
+                >Title<input
+                  maxlength="150"
+                  required=""
+                  name="title"
+                  value="Delayed receipts" /></label
+              ><label
+                >Description<textarea name="description" maxlength="5000" rows="7" required="">
+Mail queue growing</textarea>
+              </label>
+              <div class="pair">
+                <label
+                  >Severity<select name="severity">
+                    <option>SEV1</option>
+                    <option>SEV2</option>
+                    <option selected="">SEV3</option>
+                    <option>SEV4</option>
+                  </select></label
+                ><label
+                  >Assignee<select name="assigneeId">
+                    <option value="unassigned" selected="">Unassigned</option>
+                    <option value="user">Alex</option>
+                  </select></label
+                >
+              </div>
+              <div class="actions">
+                <button class="primary">Create incident</button><a data-discover="true">Cancel</a>
+              </div>
+            </form>
+          </section>
+        </div>
+      </details>
+      <details>
+        <summary>3 · Resolve the incident</summary>
+        <p>
+          After investigating, Alex records “Queue drained”. Ordinary editing is locked while
+          resolved.
+        </p>
+        <div inert class="preview">
+          <a class="back" data-discover="true">← All incidents</a>
+          <div class="success" role="status">Status updated</div>
+          <div class="row heading"><h1>Delayed receipts</h1></div>
+          <div class="detail">
+            <div class="stack">
+              <section class="panel pad stack">
+                <div class="actions">
+                  <span class="tag SEV3">SEV3</span><span class="tag Resolved">Resolved</span>
+                </div>
+                <p class="prose">Mail queue growing</p>
+                <dl>
+                  <div>
+                    <dt>Assignee</dt>
+                    <dd>Unassigned</dd>
+                  </div>
+                  <div>
+                    <dt>Reported by</dt>
+                    <dd>Alex</dd>
+                  </div>
+                  <div>
+                    <dt>Created</dt>
+                    <dd><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></dd>
+                  </div>
+                  <div>
+                    <dt>Updated</dt>
+                    <dd><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></dd>
+                  </div>
+                </dl>
+              </section>
+              <section class="panel pad stack">
+                <h2>Activity</h2>
+                <ol class="timeline">
+                  <li>
+                    <strong>Alex</strong> changed the status
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                    <p class="prose"><b>status</b> Investigating → Resolved</p>
+                    <p class="prose">Queue drained</p>
+                  </li>
+                  <li>
+                    <strong>Alex</strong> changed the status
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                    <p class="prose"><b>status</b> Open → Investigating</p>
+                  </li>
+                  <li>
+                    <strong>Alex</strong> created the incident
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                  </li>
+                </ol>
+              </section>
+            </div>
+            <form class="stack panel pad">
+              <h2>Change status</h2>
+              <label
+                >Next status<select>
+                  <option selected="">Investigating</option>
+                </select></label
+              ><label
+                >Reason for reopening<textarea
+                  rows="3"
+                  name="reason"
+                  maxlength="1000"
+                  required=""
+                ></textarea></label
+              ><button class="primary">Update status</button>
+            </form>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary>4 · Reopen with history</summary>
+        <p>
+          When the delay returns, Alex adds a reopening reason. The earlier resolution stays in the
+          timeline.
+        </p>
+        <div inert class="preview">
+          <a class="back" data-discover="true">← All incidents</a>
+          <div class="success" role="status">Status updated</div>
+          <div class="row heading">
+            <h1>Delayed receipts</h1>
+            <a class="button" data-discover="true">Edit incident</a>
+          </div>
+          <div class="detail">
+            <div class="stack">
+              <section class="panel pad stack">
+                <div class="actions">
+                  <span class="tag SEV3">SEV3</span
+                  ><span class="tag Investigating">Investigating</span>
+                </div>
+                <p class="prose">Mail queue growing</p>
+                <dl>
+                  <div>
+                    <dt>Assignee</dt>
+                    <dd>Unassigned</dd>
+                  </div>
+                  <div>
+                    <dt>Reported by</dt>
+                    <dd>Alex</dd>
+                  </div>
+                  <div>
+                    <dt>Created</dt>
+                    <dd><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></dd>
+                  </div>
+                  <div>
+                    <dt>Updated</dt>
+                    <dd><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></dd>
+                  </div>
+                </dl>
+              </section>
+              <section class="panel pad stack">
+                <h2>Activity</h2>
+                <ol class="timeline">
+                  <li>
+                    <strong>Alex</strong> changed the status
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                    <p class="prose"><b>status</b> Resolved → Investigating</p>
+                    <p class="prose">Delay returned</p>
+                  </li>
+                  <li>
+                    <strong>Alex</strong> changed the status
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                    <p class="prose"><b>status</b> Investigating → Resolved</p>
+                    <p class="prose">Queue drained</p>
+                  </li>
+                  <li>
+                    <strong>Alex</strong> changed the status
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                    <p class="prose"><b>status</b> Open → Investigating</p>
+                  </li>
+                  <li>
+                    <strong>Alex</strong> created the incident
+                    <div><time datetime="2026-01-02">Jan 2, 2026, 5:30 AM</time></div>
+                  </li>
+                </ol>
+              </section>
+            </div>
+            <form class="stack panel pad">
+              <h2>Change status</h2>
+              <label
+                >Next status<select>
+                  <option selected="">Monitoring</option>
+                  <option>Resolved</option>
+                </select></label
+              ><label
+                >Reason (optional)<textarea
+                  rows="3"
+                  name="reason"
+                  maxlength="1000"
+                ></textarea></label
+              ><button class="primary">Update status</button>
+            </form>
+          </div>
+        </div>
+      </details>
+    </main>
+  </body>
+</html>
