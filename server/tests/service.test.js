@@ -21,6 +21,27 @@ function query(result) {
 }
 afterEach(() => vi.restoreAllMocks());
 
+it("keeps a seeded incident and its full history in one transaction", async () => {
+  const tx = transaction();
+  const opened = { ...before, version: 1, status: "Open" };
+  vi.spyOn(Incident, "findOne").mockReturnValueOnce(query(null)).mockReturnValue(query(opened));
+  vi.spyOn(Incident, "create").mockResolvedValue([opened]);
+  const update = vi.spyOn(Incident, "findOneAndUpdate").mockReturnValue(query(before));
+  const log = vi
+    .spyOn(Event, "create")
+    .mockResolvedValueOnce([])
+    .mockRejectedValueOnce(new Error("transition audit failed"));
+  await expect(create(user, randomUUID(), input, ["Investigating"])).rejects.toThrow(
+    "transition audit failed",
+  );
+  expect(tx).toHaveBeenCalledTimes(1);
+  expect(update.mock.calls[0][2].session).toBe(session);
+  expect(log.mock.calls.map(([[event], options]) => [event.type, options.session])).toEqual([
+    ["created", session],
+    ["transitioned", session],
+  ]);
+});
+
 it("reads the winner outside the transaction after a duplicate key race", async () => {
   transaction();
   const key = randomUUID();
